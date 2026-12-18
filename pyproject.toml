@@ -13,6 +13,7 @@ dev = [
     "pytest-asyncio>=1.3.0,<2",
     "pytest>=9.0.1,<10",
     "respx>=0.22.0,<0.24",
+    "streamlit>=1.50",
     "types-jwcrypto>=1.5.0.20251102,<2",
     "types-requests>=2.32.4.20250913,<3",
     "types-xmltodict>=1.0.1.20250920,<2",
@@ -41,6 +42,11 @@ name = "palace-tools"
 readme = "README.md"
 requires-python = ">=3.12,<4"
 
+[project.optional-dependencies]
+ui = [
+    "streamlit>=1.50",
+]
+
 [project.scripts]
 audiobook-manifest-summary = "palace.tools.cli.summarize_rwpm_audio_manifest:main"
 download-feed = "palace.tools.cli.download_feed:main"
@@ -48,6 +54,7 @@ fetch-lcp = "palace.tools.cli.fetch_lcp:main"
 generate-demarque-keys = "palace.tools.cli.generate_demarque_keys:main"
 import-libraries-from-csv = "palace.tools.cli.import_libraries_from_csv:main"
 overdrive_feed_analyzer = "palace.tools.cli.overdrive_feed_analyzer:main"
+palace-support = "palace.tools.cli.support_app:main"
 palace-terminal = "palace.tools.cli.palace_terminal:main"
 patron-bookshelf = "palace.tools.cli.patron_bookshelf:main"
 stress-test-opds2 = "palace.tools.cli.stress_test_opds2:main"

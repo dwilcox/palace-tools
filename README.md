@@ -41,6 +41,24 @@ manifest conforming to the [Audiobook Profile](https://github.com/readium/webpub
     - Import libraries from a csv to ease the burden of setting up CMs with many libraries.
     - Note: there is a sample CSV file in the ./samples/ directory that shows the expected format of the CSV file.
 
+### Support app (prototype)
+
+- `palace-support`
+    - A web app for support and operations staff that runs on your own computer and
+      opens in your browser. It has two pages:
+        - **Patron bookshelf**: pick a library from the registry, sign in with the
+          patron's barcode and PIN, and see their loans and holds the way the Palace
+          app does.
+        - **Audiobook check**: check an audiobook's manifest and explain in plain
+          words anything that would stop it playing properly. Start it from a loan
+          on the bookshelf page, or upload a `manifest.json`. For LCP audiobooks it
+          reads only the manifest from inside the audiobook file instead of
+          downloading the whole book.
+    - The PIN is used only to sign in. The app keeps the patron's sign-in token
+      until you sign the patron out or close the tab, and it saves nothing to disk.
+    - Install it with the `ui` extra: `pipx install 'palace-tools[ui]'`. From a
+      clone, `uv sync --all-groups` installs it.
+
 ### Library Support
 
 - Models for parsing and processing manifests in the
