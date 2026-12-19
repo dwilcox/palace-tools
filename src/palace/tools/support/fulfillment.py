@@ -51,6 +51,26 @@ class FetchedManifest:
     audiobook_size: int | None
 
 
+def clean_fulfillment_url(text: str) -> str | None:
+    """The URL at the start of some pasted text, or None if there isn't one.
+
+    People paste from wherever the URL was shown, which can bring along a
+    label or the next line (for example the media types under it). A URL
+    can't contain whitespace, so the URL is everything before the first space.
+    """
+    words = text.split()
+    if not words:
+        return None
+    candidate = words[0].strip("<>\"'")
+    try:
+        url = httpx.URL(candidate)
+    except httpx.InvalidURL:
+        return None
+    if url.scheme not in ("http", "https") or not url.host:
+        return None
+    return candidate
+
+
 async def fetch_manifest_for_loan(
     fulfillment_url: str,
     auth_headers: Mapping[str, str],
@@ -273,6 +293,7 @@ __all__ = [
     "FetchedManifest",
     "FulfillmentError",
     "RemoteFile",
+    "clean_fulfillment_url",
     "fetch_manifest_for_loan",
     "read_manifest_from_remote_zip",
 ]

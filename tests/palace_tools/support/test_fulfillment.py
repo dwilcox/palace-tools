@@ -13,6 +13,7 @@ from palace.tools.constants import LCP_AUDIOBOOK_TYPE
 from palace.tools.support.bookshelf import AUDIOBOOK_MANIFEST_TYPE, LCP_LICENSE_TYPE
 from palace.tools.support.fulfillment import (
     FulfillmentError,
+    clean_fulfillment_url,
     fetch_manifest_for_loan,
 )
 
@@ -148,3 +149,27 @@ async def test_zip_without_manifest_explains_itself() -> None:
         await fetch_manifest_for_loan(FULFILL_URL, AUTH)
 
     assert "no manifest.json" in error.value.plain
+
+
+@pytest.mark.parametrize(
+    "pasted, expected",
+    [
+        (FULFILL_URL, FULFILL_URL),
+        (f"  {FULFILL_URL}\n", FULFILL_URL),
+        # What the bookshelf's details box used to put on the clipboard.
+        (
+            f"{FULFILL_URL}\n{LCP_LICENSE_TYPE} → {LCP_AUDIOBOOK_TYPE}",
+            FULFILL_URL,
+        ),
+        (f"{FULFILL_URL} {LCP_LICENSE_TYPE} → {LCP_AUDIOBOOK_TYPE}", FULFILL_URL),
+        (f"<{FULFILL_URL}>", FULFILL_URL),
+        ("", None),
+        ("   ", None),
+        ("cm.example.com/fulfill/1", None),
+        ("ftp://cm.example.com/fulfill/1", None),
+        ("https://", None),
+        ("not a url", None),
+    ],
+)
+def test_clean_fulfillment_url(pasted: str, expected: str | None) -> None:
+    assert clean_fulfillment_url(pasted) == expected

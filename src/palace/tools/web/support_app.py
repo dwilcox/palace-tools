@@ -35,6 +35,7 @@ from palace.tools.support.formatting import (
 from palace.tools.support.fulfillment import (
     FetchedManifest,
     FulfillmentError,
+    clean_fulfillment_url,
     fetch_manifest_for_loan,
 )
 from palace.tools.support.patron import (
@@ -290,11 +291,11 @@ def show_shelf_item(n: int, item: ShelfItem) -> None:
                 st.caption("No fulfillment links (the patron can't open this yet).")
             for option in item.fulfillment:
                 st.markdown(f"**{option.label}**")
-                st.code(
-                    option.href + "\n" + " → ".join(option.type_chain),
-                    language=None,
-                    wrap_lines=True,
-                )
+                # The URL gets a block of its own, so its copy button copies
+                # just the URL, ready to paste into the audiobook check.
+                st.caption("Fulfillment URL")
+                st.code(option.href, language=None, wrap_lines=True)
+                st.caption("Formats: " + " → ".join(option.type_chain))
 
 
 # ---------------------------------------------------------------- check page
@@ -342,7 +343,19 @@ def check_page() -> None:
                     "“Check this audiobook” there."
                 )
             else:
-                url = st.text_input("Fulfillment URL").strip()
+                pasted = st.text_input(
+                    "Fulfillment URL",
+                    help="Copy it from “Technical details” under the loan on the "
+                    "bookshelf page. Or just use the “Check this audiobook” button there.",
+                )
+                url = clean_fulfillment_url(pasted)
+                if pasted.strip() and url is None:
+                    st.warning(
+                        "That doesn't look like a web address. It should start with "
+                        "https://."
+                    )
+                elif url and url != pasted.strip():
+                    st.caption(f"Using just the URL: {url}")
                 if url and st.button("Fetch and check", type="primary"):
                     with st.spinner("Fetching the manifest…"):
                         try:
