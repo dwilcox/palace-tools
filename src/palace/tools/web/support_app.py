@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime
 from typing import Any
 
 import altair as alt
@@ -42,6 +43,7 @@ from palace.tools.support.patron import (
     PatronBookshelf,
     PatronLookupError,
     lookup_bookshelf,
+    refresh_bookshelf,
 )
 from palace.tools.utils.http.async_client import HTTPXAsyncClient
 
@@ -53,6 +55,7 @@ CHECK_PAGE = "Audiobook check"
 class SignedInPatron:
     masked_barcode: str
     bookshelf: PatronBookshelf
+    loaded_at: datetime
 
 
 @dataclass(frozen=True)
@@ -232,6 +235,7 @@ def bookshelf_page(auth_doc_url: str | None) -> None:
                     st.session_state["patron"] = SignedInPatron(
                         masked_barcode=mask_barcode(barcode),
                         bookshelf=bookshelf,
+                        loaded_at=datetime.now(),
                     )
                     st.session_state.pop("check", None)
 
@@ -240,8 +244,26 @@ def bookshelf_page(auth_doc_url: str | None) -> None:
 
 
 def show_bookshelf(patron: SignedInPatron) -> None:
+    heading, refresh = st.columns([5, 1], vertical_alignment="bottom")
+    heading.subheader(f"{patron.masked_barcode} at {patron.bookshelf.library_title}")
+    if refresh.button(
+        "Refresh",
+        icon=":material/refresh:",
+        help="Read the bookshelf again, without the PIN, to see changes since "
+        "it was loaded.",
+        width="stretch",
+    ):
+        with st.spinner("Reading the bookshelf again…"):
+            try:
+                bookshelf = asyncio.run(refresh_bookshelf(patron.bookshelf))
+            except PatronLookupError as e:
+                show_error(e.plain, e.technical)
+            else:
+                patron = replace(patron, bookshelf=bookshelf, loaded_at=datetime.now())
+                st.session_state["patron"] = patron
+    st.caption(f"Bookshelf as of {_time_of_day(patron.loaded_at)}")
+
     items = summarize_bookshelf(patron.bookshelf.feed)
-    st.subheader(f"{patron.masked_barcode} at {patron.bookshelf.library_title}")
 
     loans = [i for i in items if i.status == ShelfStatus.LOAN]
     ready = [i for i in items if i.status == ShelfStatus.HOLD_READY]
@@ -282,7 +304,7 @@ def show_shelf_item(n: int, item: ShelfItem) -> None:
                 key=f"check-{n}",
                 on_click=_request_check,
                 args=(item,),
-                use_container_width=True,
+                width="stretch",
             )
         with body.expander("Technical details"):
             if item.identifier:
@@ -453,7 +475,7 @@ def show_report(report: AudiobookReport) -> None:
         show_finding(finding)
 
     st.markdown("#### Chapters and audio files")
-    st.altair_chart(timeline_chart(report), use_container_width=True)
+    st.altair_chart(timeline_chart(report), width="stretch")
 
     chapters_tab, tracks_tab, ticket_tab = st.tabs(
         ["Chapters", "Audio files", "Text for a ticket"]
@@ -472,7 +494,7 @@ def show_report(report: AudiobookReport) -> None:
                 for c in report.chapters
             ],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
     with tracks_tab:
         st.dataframe(
@@ -487,7 +509,7 @@ def show_report(report: AudiobookReport) -> None:
                 for t in report.tracks
             ],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
     with ticket_tab:
         st.caption("Copy this into a Jira ticket for engineering.")
@@ -590,6 +612,11 @@ def show_error(plain: str, technical: str) -> None:
     if technical:
         with st.expander("Technical details"):
             st.code(technical, language=None, wrap_lines=True)
+
+
+def _time_of_day(moment: datetime) -> str:
+    """'2:41:07 PM': seconds included, so a refresh visibly changes it."""
+    return moment.strftime("%I:%M:%S %p").lstrip("0")
 
 
 def _count(n: int, noun: str) -> str:

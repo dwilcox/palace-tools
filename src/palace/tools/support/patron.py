@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import httpx
 from pydantic import ValidationError
@@ -28,7 +28,10 @@ class PatronLookupError(Exception):
 class PatronBookshelf:
     library_title: str
     feed: PublicationFeed
-    # Enough to open the patron's loans afterwards, without keeping their PIN.
+    # Where the bookshelf came from, so it can be read again.
+    bookshelf_url: str
+    # Enough to reload the bookshelf and open the patron's loans afterwards.
+    # For token sign-in this is a short-lived token, not the PIN.
     auth_headers: Mapping[str, str]
 
 
@@ -70,21 +73,52 @@ async def lookup_bookshelf(
         except ValueError as e:
             raise _value_error(e) from e
 
+    return PatronBookshelf(
+        library_title=patron.authentication_document.title,
+        feed=_feed_from(response),
+        bookshelf_url=str(response.request.url),
+        auth_headers=dict(patron.token.as_http_headers),
+    )
+
+
+async def refresh_bookshelf(
+    bookshelf: PatronBookshelf, http_client: HTTPXAsyncClient | None = None
+) -> PatronBookshelf:
+    """Read the bookshelf again with the sign-in we already have.
+
+    No PIN is needed. If the library's token has run out, the error says to
+    look the patron up again.
+    """
+    headers = dict(bookshelf.auth_headers) | {"Accept": OPDS_2_TYPE}
+    async with HTTPXAsyncClient.with_existing_client(
+        existing_client=http_client, timeout=DEFAULT_ASYNC_TIMEOUT
+    ) as client:
+        try:
+            response = await client.get(bookshelf.bookshelf_url, headers=headers)
+        except httpx.HTTPError as e:
+            raise PatronLookupError(
+                "Couldn't reach the library's server. Try again in a minute.",
+                technical=repr(e),
+            ) from e
+    if response.status_code == 401:
+        raise PatronLookupError(
+            "The patron's sign-in has run out. Look them up again with their "
+            "barcode and PIN to see the latest bookshelf.",
+            technical=f"HTTP 401 from {response.request.url}",
+        )
+    return replace(bookshelf, feed=_feed_from(response))
+
+
+def _feed_from(response: httpx.Response) -> PublicationFeed:
     if response.is_error:
         raise _status_error(response)
     try:
-        feed = PublicationFeed.model_validate(response.json())
+        return PublicationFeed.model_validate(response.json())
     except ValueError as e:
         raise PatronLookupError(
             "The library sent a bookshelf this tool couldn't read.",
             technical=str(e),
         ) from e
-
-    return PatronBookshelf(
-        library_title=patron.authentication_document.title,
-        feed=feed,
-        auth_headers=dict(patron.token.as_http_headers),
-    )
 
 
 def _status_error(response: httpx.Response) -> PatronLookupError:

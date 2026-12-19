@@ -12,7 +12,11 @@ from palace.tools.constants import (
     PATRON_BOOKSHELF_REL,
 )
 from palace.tools.services.registry import LibraryRegistryService
-from palace.tools.support.patron import PatronLookupError, lookup_bookshelf
+from palace.tools.support.patron import (
+    PatronLookupError,
+    lookup_bookshelf,
+    refresh_bookshelf,
+)
 from palace.tools.utils.http.async_client import HTTPXAsyncClient
 
 AUTH_DOC_URL = "https://cm.example.com/lib/authentication_document"
@@ -67,6 +71,57 @@ async def test_lookup_with_token_sign_in(bookshelf_feed: dict[str, Any]) -> None
     assert shelf.calls.last.request.headers["Authorization"] == "Bearer tok"
     # The PIN isn't kept: only the token is.
     assert "1234" not in repr(result.auth_headers)
+
+
+async def _signed_in(bookshelf_feed: dict[str, Any]) -> Any:
+    respx.get(AUTH_DOC_URL).respond(
+        200, json=auth_document(PATRON_AUTH_BASIC_TOKEN_TYPE)
+    )
+    respx.post(TOKEN_URL).respond(
+        200,
+        json={"access_token": "tok", "token_type": "Bearer", "expires_in": 3600},
+    )
+    respx.get(SHELF_URL).respond(200, json=bookshelf_feed)
+    return await lookup_bookshelf(
+        auth_doc_url=AUTH_DOC_URL, username="2333301234", password="1234"
+    )
+
+
+@respx.mock
+async def test_refresh_reads_the_shelf_again_with_the_token(
+    bookshelf_feed: dict[str, Any],
+) -> None:
+    before = await _signed_in(bookshelf_feed)
+    assert before.bookshelf_url == SHELF_URL
+
+    shorter = dict(bookshelf_feed, publications=bookshelf_feed["publications"][:1])
+    shelf = respx.get(SHELF_URL).respond(200, json=shorter)
+    calls_before = len(respx.calls)
+
+    after = await refresh_bookshelf(before)
+
+    assert len(after.feed.publications) == 1
+    assert after.library_title == before.library_title
+    assert after.auth_headers == before.auth_headers
+    request = shelf.calls.last.request
+    assert request.headers["Authorization"] == "Bearer tok"
+    assert "opds" in request.headers["Accept"]
+    # One request, to the shelf only: no new sign-in, so no PIN is needed.
+    assert [str(c.request.url) for c in respx.calls[calls_before:]] == [SHELF_URL]
+
+
+@respx.mock
+async def test_refresh_with_an_expired_token_says_to_look_up_again(
+    bookshelf_feed: dict[str, Any],
+) -> None:
+    before = await _signed_in(bookshelf_feed)
+    respx.get(SHELF_URL).respond(401, json={"title": "Expired"})
+
+    with pytest.raises(PatronLookupError) as error:
+        await refresh_bookshelf(before)
+
+    assert "Look them up again" in error.value.plain
+    assert "HTTP 401" in error.value.technical
 
 
 @respx.mock
