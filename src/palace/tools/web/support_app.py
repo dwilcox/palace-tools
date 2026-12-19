@@ -46,11 +46,15 @@ from palace.tools.support.patron import (
     refresh_bookshelf,
 )
 from palace.tools.utils.http.async_client import HTTPXAsyncClient
+from palace.tools.web.feed_page import feed_page
 from palace.tools.web.import_page import import_page
 
 BOOKSHELF_PAGE = "Patron bookshelf"
 CHECK_PAGE = "Audiobook check"
 IMPORT_PAGE = "Library import"
+FEED_PAGE = "Feed check"
+# Pages for operations work, which don't need a patron's library.
+OPERATIONS_PAGES = (IMPORT_PAGE, FEED_PAGE)
 
 
 @dataclass(frozen=True)
@@ -143,18 +147,19 @@ def sidebar() -> str | None:
         st.title("Palace support")
         page = st.radio(
             "Tool",
-            (BOOKSHELF_PAGE, CHECK_PAGE, IMPORT_PAGE),
+            (BOOKSHELF_PAGE, CHECK_PAGE, IMPORT_PAGE, FEED_PAGE),
             key="page",
             label_visibility="hidden",
             captions=(
                 "Support: what the patron sees",
                 "Support: why a book won't play",
                 "Operations: set up new libraries",
+                "Operations: is a distributor's feed healthy?",
             ),
         )
-        if page == IMPORT_PAGE:
-            # The import page picks its own server; a patron's library is beside
-            # the point there.
+        if page in OPERATIONS_PAGES:
+            # These pages pick their own server or feed; a patron's library is
+            # beside the point there.
             _privacy_note()
             return None
         st.divider()
@@ -651,6 +656,8 @@ def main() -> None:
         check_page()
     elif st.session_state["page"] == IMPORT_PAGE:
         import_page()
+    elif st.session_state["page"] == FEED_PAGE:
+        feed_page()
     else:
         bookshelf_page(auth_doc_url)
 

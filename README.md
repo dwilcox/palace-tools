@@ -45,7 +45,7 @@ manifest conforming to the [Audiobook Profile](https://github.com/readium/webpub
 
 - `palace-support`
     - A web app for support and operations staff that runs on your own computer and
-      opens in your browser. It has three pages:
+      opens in your browser. It has four pages:
         - **Patron bookshelf**: pick a library from the registry, sign in with the
           patron's barcode and PIN, and see their loans and holds the way the Palace
           app does.
@@ -60,6 +60,11 @@ manifest conforming to the [Audiobook Profile](https://github.com/readium/webpub
           and sign in to see which libraries would be created and which already
           exist. Nothing is sent to the server until the last step, and the
           results can be downloaded as a CSV.
+        - **Feed check**: a page for `validate-feed`. Paste an OPDS 2 or OPDS 2 +
+          ODL feed address and see its problems grouped by kind, with how many
+          publications each affects and which. Choose how many pages to check,
+          hide problems that are already known, and download a report or copy
+          a summary to send to the distributor.
     - The app keeps the patron's sign-in until you sign the patron out or close
       the tab, and the admin password only until the import is done. It saves
       nothing to disk.
