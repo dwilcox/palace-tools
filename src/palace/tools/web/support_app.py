@@ -1,4 +1,4 @@
-"""Palace support app: patron bookshelves, audiobook checks and library imports.
+"""Palace support app: patrons, audiobooks, library imports, feeds and OverDrive.
 
 Start it with ``palace-support``. It runs on this computer only. Sign-ins are
 kept in memory while they're in use, and nothing is kept once the browser tab
@@ -48,13 +48,15 @@ from palace.tools.support.patron import (
 from palace.tools.utils.http.async_client import HTTPXAsyncClient
 from palace.tools.web.feed_page import feed_page
 from palace.tools.web.import_page import import_page
+from palace.tools.web.overdrive_page import overdrive_page
 
 BOOKSHELF_PAGE = "Patron bookshelf"
 CHECK_PAGE = "Audiobook check"
 IMPORT_PAGE = "Library import"
 FEED_PAGE = "Feed check"
+OVERDRIVE_PAGE = "OverDrive collection"
 # Pages for operations work, which don't need a patron's library.
-OPERATIONS_PAGES = (IMPORT_PAGE, FEED_PAGE)
+OPERATIONS_PAGES = (IMPORT_PAGE, FEED_PAGE, OVERDRIVE_PAGE)
 
 
 @dataclass(frozen=True)
@@ -147,7 +149,7 @@ def sidebar() -> str | None:
         st.title("Palace support")
         page = st.radio(
             "Tool",
-            (BOOKSHELF_PAGE, CHECK_PAGE, IMPORT_PAGE, FEED_PAGE),
+            (BOOKSHELF_PAGE, CHECK_PAGE, IMPORT_PAGE, FEED_PAGE, OVERDRIVE_PAGE),
             key="page",
             label_visibility="hidden",
             captions=(
@@ -155,6 +157,7 @@ def sidebar() -> str | None:
                 "Support: why a book won't play",
                 "Operations: set up new libraries",
                 "Operations: is a distributor's feed healthy?",
+                "Operations: why can't a library see a title?",
             ),
         )
         if page in OPERATIONS_PAGES:
@@ -216,9 +219,9 @@ def sidebar() -> str | None:
 def _privacy_note() -> None:
     st.divider()
     st.caption(
-        "Runs on this computer only. PINs and passwords are kept in memory only "
-        "while they're needed: until you sign out, finish an import or close this "
-        "tab. Nothing is saved to disk."
+        "Runs on this computer only. PINs, passwords and OverDrive keys are kept "
+        "in memory only while they're needed: until you sign out, finish an "
+        "import, forget the key or close this tab. Nothing is saved to disk."
     )
 
 
@@ -658,6 +661,8 @@ def main() -> None:
         import_page()
     elif st.session_state["page"] == FEED_PAGE:
         feed_page()
+    elif st.session_state["page"] == OVERDRIVE_PAGE:
+        overdrive_page()
     else:
         bookshelf_page(auth_doc_url)
 

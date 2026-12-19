@@ -45,7 +45,7 @@ manifest conforming to the [Audiobook Profile](https://github.com/readium/webpub
 
 - `palace-support`
     - A web app for support and operations staff that runs on your own computer and
-      opens in your browser. It has four pages:
+      opens in your browser. It has five pages:
         - **Patron bookshelf**: pick a library from the registry, sign in with the
           patron's barcode and PIN, and see their loans and holds the way the Palace
           app does.
@@ -65,9 +65,17 @@ manifest conforming to the [Audiobook Profile](https://github.com/readium/webpub
           publications each affects and which. Choose how many pages to check,
           hide problems that are already known, and download a report or copy
           a summary to send to the distributor.
+        - **OverDrive collection**: look one title up with the library's OverDrive
+          API key to see whether its collection has the title, which accounts own
+          copies and share them, how many copies Palace counts, and whether Palace
+          can lend any of its formats. Or upload a collection downloaded with
+          `download-feed overdrive -a` to see copies per account and format,
+          filter titles the way `overdrive_feed_analyzer list-identifiers` does,
+          and download the results.
     - The app keeps the patron's sign-in until you sign the patron out or close
-      the tab, and the admin password only until the import is done. It saves
-      nothing to disk.
+      the tab, the admin password only until the import is done, and the
+      OverDrive key until you forget it or close the tab. It saves nothing to
+      disk.
     - Install it with the `ui` extra: `pipx install 'palace-tools[ui]'`. From a
       clone, `uv sync --all-groups` installs it.
 
