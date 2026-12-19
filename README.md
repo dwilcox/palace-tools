@@ -45,7 +45,7 @@ manifest conforming to the [Audiobook Profile](https://github.com/readium/webpub
 
 - `palace-support`
     - A web app for support and operations staff that runs on your own computer and
-      opens in your browser. It has two pages:
+      opens in your browser. It has three pages:
         - **Patron bookshelf**: pick a library from the registry, sign in with the
           patron's barcode and PIN, and see their loans and holds the way the Palace
           app does.
@@ -54,8 +54,15 @@ manifest conforming to the [Audiobook Profile](https://github.com/readium/webpub
           on the bookshelf page, or upload a `manifest.json`. For LCP audiobooks it
           reads only the manifest from inside the audiobook file instead of
           downloading the whole book.
-    - The PIN is used only to sign in. The app keeps the patron's sign-in token
-      until you sign the patron out or close the tab, and it saves nothing to disk.
+        - **Library import**: a step-by-step version of `import-libraries-from-csv`.
+          Download a template, upload the filled-in CSV and see every problem in
+          it at once, then pick the circulation manager from the registry's list
+          and sign in to see which libraries would be created and which already
+          exist. Nothing is sent to the server until the last step, and the
+          results can be downloaded as a CSV.
+    - The app keeps the patron's sign-in until you sign the patron out or close
+      the tab, and the admin password only until the import is done. It saves
+      nothing to disk.
     - Install it with the `ui` extra: `pipx install 'palace-tools[ui]'`. From a
       clone, `uv sync --all-groups` installs it.
 

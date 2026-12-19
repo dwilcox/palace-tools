@@ -1,8 +1,8 @@
-"""Palace support app: look up a patron's bookshelf and check audiobooks.
+"""Palace support app: patron bookshelves, audiobook checks and library imports.
 
-Start it with ``palace-support``. It runs on this computer only, keeps the
-patron's PIN only for the moment it takes to sign in, and keeps nothing once
-the browser tab is closed.
+Start it with ``palace-support``. It runs on this computer only. Sign-ins are
+kept in memory while they're in use, and nothing is kept once the browser tab
+is closed.
 """
 
 from __future__ import annotations
@@ -46,9 +46,11 @@ from palace.tools.support.patron import (
     refresh_bookshelf,
 )
 from palace.tools.utils.http.async_client import HTTPXAsyncClient
+from palace.tools.web.import_page import import_page
 
 BOOKSHELF_PAGE = "Patron bookshelf"
 CHECK_PAGE = "Audiobook check"
+IMPORT_PAGE = "Library import"
 
 
 @dataclass(frozen=True)
@@ -139,9 +141,22 @@ def sidebar() -> str | None:
     """Draw the sidebar and return the chosen library's authentication document URL."""
     with st.sidebar:
         st.title("Palace support")
-        st.radio(
-            "Tool", (BOOKSHELF_PAGE, CHECK_PAGE), key="page", label_visibility="hidden"
+        page = st.radio(
+            "Tool",
+            (BOOKSHELF_PAGE, CHECK_PAGE, IMPORT_PAGE),
+            key="page",
+            label_visibility="hidden",
+            captions=(
+                "Support: what the patron sees",
+                "Support: why a book won't play",
+                "Operations: set up new libraries",
+            ),
         )
+        if page == IMPORT_PAGE:
+            # The import page picks its own server; a patron's library is beside
+            # the point there.
+            _privacy_note()
+            return None
         st.divider()
 
         st.subheader("Library")
@@ -188,13 +203,18 @@ def sidebar() -> str | None:
             )
             st.button("Sign patron out", on_click=_clear_patron)
 
-        st.divider()
-        st.caption(
-            "Runs on this computer only. PINs are used to sign in and then "
-            "forgotten; nothing is kept after you close this tab."
-        )
+        _privacy_note()
 
     return auth_doc_url
+
+
+def _privacy_note() -> None:
+    st.divider()
+    st.caption(
+        "Runs on this computer only. PINs and passwords are kept in memory only "
+        "while they're needed: until you sign out, finish an import or close this "
+        "tab. Nothing is saved to disk."
+    )
 
 
 # ---------------------------------------------------------------- bookshelf page
@@ -629,6 +649,8 @@ def main() -> None:
     auth_doc_url = sidebar()
     if st.session_state["page"] == CHECK_PAGE:
         check_page()
+    elif st.session_state["page"] == IMPORT_PAGE:
+        import_page()
     else:
         bookshelf_page(auth_doc_url)
 

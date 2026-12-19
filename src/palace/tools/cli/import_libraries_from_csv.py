@@ -1,6 +1,7 @@
 import csv
 import traceback
 from collections.abc import Mapping
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from types import MappingProxyType
@@ -170,8 +171,16 @@ def upload_library_to_palace(
     return response
 
 
-def _report_upload(library: LibraryImportInfo, response: Response) -> UploadResult:
-    """Say what the circulation manager did with one library.
+@dataclass(frozen=True)
+class UploadOutcome:
+    """What the circulation manager did with one library, in words."""
+
+    result: UploadResult
+    messages: tuple[str, ...]
+
+
+def upload_outcome(library: LibraryImportInfo, response: Response) -> UploadOutcome:
+    """Work out what the circulation manager did with one library.
 
     The endpoint answers 207 when the library in the payload was rejected, and
     its body says ``"result": "success"`` either way, so the status code on its
@@ -202,30 +211,58 @@ def _report_upload(library: LibraryImportInfo, response: Response) -> UploadResu
 
     errors = body.get("errors") or []
     if errors:
-        for error in errors:
-            detail = error.get("error") if isinstance(error, dict) else error
-            typer.echo(f"❌ {library.name}: {detail}", err=True)
-        return UploadResult.FAILED
+        return UploadOutcome(
+            UploadResult.FAILED,
+            tuple(
+                f"{library.name}: "
+                f"{error.get('error') if isinstance(error, dict) else error}"
+                for error in errors
+            ),
+        )
 
     if body.get("skipped"):
         # The endpoint leaves an existing library exactly as it is, so none of
         # the settings in this row were applied to it.
-        typer.echo(
-            f"⏭️  {library.name}: a library with the short name "
-            f"'{library.short_name}' already exists. It was left unchanged."
+        return UploadOutcome(
+            UploadResult.SKIPPED,
+            (
+                f"{library.name}: a library with the short name "
+                f"'{library.short_name}' already exists. It was left unchanged.",
+            ),
         )
-        return UploadResult.SKIPPED
 
     if body.get("created"):
-        typer.echo(f"✅ Created library {library.name}.")
-        return UploadResult.CREATED
+        return UploadOutcome(
+            UploadResult.CREATED, (f"Created library {library.name}.",)
+        )
 
-    typer.echo(
-        f"❌ {library.name}: the circulation manager reported neither a created "
-        f"nor a skipped library. {response.text[:200]}",
-        err=True,
+    return UploadOutcome(
+        UploadResult.FAILED,
+        (
+            f"{library.name}: the circulation manager reported neither a created "
+            f"nor a skipped library. {response.text[:200]}",
+        ),
     )
-    return UploadResult.FAILED
+
+
+_ECHO_PREFIX: Mapping[UploadResult, str] = MappingProxyType(
+    {
+        UploadResult.CREATED: "✅ ",
+        UploadResult.SKIPPED: "⏭️  ",
+        UploadResult.FAILED: "❌ ",
+    }
+)
+
+
+def _report_upload(library: LibraryImportInfo, response: Response) -> UploadResult:
+    """Say what the circulation manager did with one library."""
+    outcome = upload_outcome(library, response)
+    for message in outcome.messages:
+        typer.echo(
+            _ECHO_PREFIX[outcome.result] + message,
+            err=outcome.result is UploadResult.FAILED,
+        )
+    return outcome.result
 
 
 def _build_help() -> str:
