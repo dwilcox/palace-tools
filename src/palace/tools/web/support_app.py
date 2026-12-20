@@ -11,6 +11,7 @@ import asyncio
 import os
 from dataclasses import dataclass, replace
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import altair as alt
@@ -596,7 +597,13 @@ def timeline_chart(report: AudiobookReport) -> alt.LayerChart:
             "shade:N",
             scale=alt.Scale(
                 domain=["even", "odd", "problem"],
-                range=["#4c78a8", "#9ecae9", "#d62728"],
+                # Palace blue and light blue, alternating; red for problems.
+                # Palace blue is too dark to see on the dark theme.
+                range=[
+                    "#6E72F2" if st.context.theme.type == "dark" else "#2225AE",
+                    "#3EB9E7",
+                    "#d62728",
+                ],
             ),
             legend=None,
         ),
@@ -651,8 +658,17 @@ def _count(n: int, noun: str) -> str:
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
 
 
+# The Palace Project logo, from thepalaceproject.org. The sidebar copy has the
+# wordmark recoloured white so it reads on the deep blue sidebar; the mark alone
+# is the tab icon and stands in for the logo when the sidebar is closed.
+IMAGES = Path(__file__).parent / "images"
+LOGO = IMAGES / "palace-logo-sidebar.png"
+MARK = IMAGES / "palace-mark.png"
+
+
 def main() -> None:
-    st.set_page_config(page_title="Palace support", page_icon="📚", layout="wide")
+    st.set_page_config(page_title="Palace support", page_icon=str(MARK), layout="wide")
+    st.logo(str(LOGO), icon_image=str(MARK), size="large")
     st.session_state.setdefault("page", BOOKSHELF_PAGE)
     auth_doc_url = sidebar()
     if st.session_state["page"] == CHECK_PAGE:

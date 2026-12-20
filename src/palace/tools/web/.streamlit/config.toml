@@ -1,0 +1,61 @@
+# Palace Project branding for the palace-support app.
+#
+# Streamlit reads this file because it sits next to support_app.py, wherever
+# the app is started from. Colours come from thepalaceproject.org: Palace
+# blue (#2225AE) and light blue (#3EB9E7). Light blue is only used on dark
+# surfaces, since white text on it is hard to read. Body text is Open Sans,
+# the website's body font.
+
+[theme]
+font = "'Open Sans':https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap"
+headingFontWeights = [700, 700, 700, 600, 600, 600]
+baseRadius = "8px"
+buttonRadius = "8px"
+showSidebarBorder = false
+
+[theme.light]
+primaryColor = "#2225AE"
+linkColor = "#2225AE"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F4FB"
+textColor = "#14152B"
+borderColor = "#D9DBEE"
+codeBackgroundColor = "#F3F4FB"
+codeTextColor = "#14152B"
+dataframeHeaderBackgroundColor = "#EAECF8"
+dataframeBorderColor = "#D9DBEE"
+chartCategoricalColors = ["#2225AE", "#3EB9E7", "#FC8442", "#1E9E5A", "#7A4FD6", "#D6336C", "#5C6178"]
+
+[theme.light.sidebar]
+backgroundColor = "#1A1C80"
+secondaryBackgroundColor = "#24279E"
+codeBackgroundColor = "#24279E"
+codeTextColor = "#FFFFFF"
+textColor = "#FFFFFF"
+borderColor = "#7C80DB"
+primaryColor = "#3EB9E7"
+linkColor = "#9FDDF5"
+
+[theme.dark]
+primaryColor = "#6266EA"
+linkColor = "#7FD3F2"
+backgroundColor = "#0E0F2A"
+secondaryBackgroundColor = "#191B45"
+textColor = "#F2F3FA"
+borderColor = "#2C2F66"
+codeBackgroundColor = "#191B45"
+codeTextColor = "#F2F3FA"
+dataframeHeaderBackgroundColor = "#191B45"
+dataframeHeaderTextColor = "#F2F3FA"
+dataframeBorderColor = "#2C2F66"
+chartCategoricalColors = ["#6E72F2", "#3EB9E7", "#FC8442", "#4ADE80", "#A78BFA", "#F472B6", "#A1A4C0"]
+
+[theme.dark.sidebar]
+backgroundColor = "#12145A"
+secondaryBackgroundColor = "#1E2178"
+codeBackgroundColor = "#1E2178"
+codeTextColor = "#FFFFFF"
+textColor = "#FFFFFF"
+borderColor = "#7376D6"
+primaryColor = "#3EB9E7"
+linkColor = "#9FDDF5"
